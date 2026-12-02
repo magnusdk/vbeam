@@ -8,7 +8,6 @@
 
 import matplotlib.pyplot as plt
 from spekk import ops
-from vbeam.geometry import as_cartesian, as_polar
 from vbeam.geometry.coordinate_systems import polar_to_cartesian, cartesian_to_polar
 
 # ax_range=60
@@ -19,7 +18,7 @@ from vbeam.geometry.coordinate_systems import polar_to_cartesian, cartesian_to_p
 # depths = ops.array([0, 10], dims=["depth"])
 
 # p = ops.stack([azimuths, elevations, depths], axis="xyz")
-# points = as_cartesian(p)
+# points = polar_to_cartesian(p, convention="az_el")
 
 # print(points.dim_sizes)
 
@@ -58,7 +57,7 @@ def get_linspace_polar_coordinates():
     elevations = ops.linspace(-el_range, el_range, 5, dim="el") * ops.pi/180
     depths = ops.array([0, 10], dims=["depth"])
     p = ops.stack([azimuths, elevations, depths], axis="az_el_depth")
-    # return as_cartesian(p)
+    # return polar_to_cartesian(p, convention="az_el")
     return polar_to_cartesian(p)
 
 
@@ -105,13 +104,13 @@ if __name__ == "__main__":
     depth = 2.0
     polar_points = ops.stack([azimuth, elevation, depth], axis="az_el_depth")
 
-    cartesian_points = as_cartesian(polar_points)
+    cartesian_points = polar_to_cartesian(polar_points, convention="az_el")
     # cartesian_points = polar_to_cartesian(polar_points)
     print("Cartesian Points:")
     print(cartesian_points)
 
     # recovered_polar_points = cartesian_to_polar(cartesian_points)
-    recovered_polar_points = as_polar(cartesian_points)
+    recovered_polar_points = cartesian_to_polar(cartesian_points, convention="az_el")
     print("Recovered Polar Points:")
     print(recovered_polar_points)
 

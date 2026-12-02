@@ -30,35 +30,41 @@ def rotate_yz(y: float, z: float, elevation: float):
     return y_new, z_new
 
 
-def as_cartesian(polar_point: ops.array) -> ops.array:
+def polar_to_cartesian(polar_point: ops.array, convention: str = "el_az") -> ops.array:
+    """(azimuth, elevation, depth) -> (x, y, z). Inverse: :func:`cartesian_to_polar`.
+
+    convention:
+        "el_az" (default, used by the scan geometries): the scan plane is tilted about the
+                x-axis by the elevation, and the azimuth steers within that plane. Positive 
+                elevation points towards -y. Alternative view (steer, tilt) = (-azimuth, elevation).
+        "az_el" (longitude/latitude): the elevation is applied first, then the azimuth rotates
+                about the y-axis. Positive elevation points towards +y.
+    """
     azimuth, elevation, depth = get_az_el_depth(polar_point)
-    x, y, z = 0, 0, depth
-    y, z = rotate_yz(y, z, elevation)
-    x, z = rotate_xz(x, z, azimuth)
+    if convention == "el_az":
+        x = depth * ops.sin(azimuth)
+        y = -depth * ops.cos(azimuth) * ops.sin(elevation)
+        z = depth * ops.cos(azimuth) * ops.cos(elevation)
+    elif convention == "az_el":
+        x, y, z = 0, 0, depth
+        y, z = rotate_yz(y, z, elevation)
+        x, z = rotate_xz(x, z, azimuth)
+    else:
+        raise ValueError(f"Unknown convention {convention!r}; expected 'el_az' or 'az_el'.")
     return ops.stack([x, y, z], axis="xyz")
 
 
-def as_polar(cartesian_points: ops.array) -> ops.array:
+def cartesian_to_polar(cartesian_points: ops.array, convention: str = "el_az") -> ops.array:
+    """(x, y, z) -> (azimuth, elevation, depth), the inverse of :func:`polar_to_cartesian` with
+    the same ``convention`` ("el_az" or "az_el")."""
     x, y, z = get_xyz(cartesian_points)
     depth = ops.linalg.vector_norm(cartesian_points, axis="xyz")
-    azimuth = ops.atan2(x, z)
-    elevation = ops.asin(y)
+    if convention == "el_az":
+        azimuth = ops.asin(x / (depth + 1e-15))
+        elevation = -ops.atan2(y, z)
+    elif convention == "az_el":
+        azimuth = ops.atan2(x, z)
+        elevation = ops.asin(y / (depth + 1e-15))
+    else:
+        raise ValueError(f"Unknown convention {convention!r}; expected 'el_az' or 'az_el'.")
     return ops.stack([azimuth, elevation, depth], axis="az_el_depth")
-
-####################################################################
-def polar_to_cartesian(polar_point: ops.array) -> ops.array:
-    azimuth, elevation, depth = get_az_el_depth(polar_point)
-    x = depth * ops.sin(azimuth)
-    z = depth * ops.cos(azimuth) * ops.cos(elevation)
-    y = -depth * ops.cos(azimuth) * ops.sin(elevation)
-    return ops.stack([x, y, z], axis="xyz")
-
-
-def cartesian_to_polar(cartesian_points: ops.array) -> ops.array:
-    x, y, z = get_xyz(cartesian_points)
-    depth = ops.linalg.vector_norm(cartesian_points, axis="xyz")
-    azimuth = ops.asin(x / (depth+1e-15))
-    elevation = -ops.atan2(y, z)
-    return ops.stack([azimuth, elevation, depth], axis="az_el_depth")
-
-    

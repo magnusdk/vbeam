@@ -189,6 +189,7 @@ class PyUFFImporter(Module):
             virtual_source = geometry.VectorWithInfiniteMagnitude.from_angles(
                 azimuth=ops.array([wave.source.azimuth for wave in waves], ["tx"]),
                 elevation=ops.array([wave.source.elevation for wave in waves], ["tx"]),
+                convention="az_el",
             )
         else:
             virtual_source = geometry.Vector.from_array(

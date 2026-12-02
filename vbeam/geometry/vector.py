@@ -1,6 +1,12 @@
 from spekk import Module, ops
 
-from vbeam.geometry.coordinate_systems import rotate_xz, rotate_yz
+from vbeam.geometry.coordinate_systems import polar_to_cartesian
+
+
+def _unit_direction(azimuth, elevation, convention: str) -> ops.array:
+    azimuth, elevation = ops.asarray(azimuth), ops.asarray(elevation)
+    polar = ops.stack([azimuth, elevation, ops.ones_like(azimuth + elevation)], axis="az_el_depth")
+    return polar_to_cartesian(polar, convention=convention)
 
 
 class Vector(Module):
@@ -22,11 +28,10 @@ class Vector(Module):
         *,
         azimuth: float | ops.array,
         elevation: float | ops.array,
+        convention: str = "el_az",
     ) -> "Vector":
-        x, y, z = 0.0, 0.0, 1.0
-        y, z = rotate_yz(y, z, elevation)
-        x, z = rotate_xz(x, z, azimuth)
-        direction = ops.stack([x, y, z], axis="xyz")
+        """Angle convention: see :func:`vbeam.geometry.polar_to_cartesian`."""
+        direction = _unit_direction(azimuth, elevation, convention)
         return Vector(depth, direction)
 
 
@@ -43,9 +48,8 @@ class VectorWithInfiniteMagnitude(Module):
         *,
         azimuth: float | ops.array,
         elevation: float | ops.array,
+        convention: str = "el_az",
     ) -> "Vector":
-        x, y, z = 0.0, 0.0, 1.0
-        y, z = rotate_yz(y, z, elevation)
-        x, z = rotate_xz(x, z, azimuth)
-        direction = ops.stack([x, y, z], axis="xyz")
+        """Angle convention: see :func:`vbeam.geometry.polar_to_cartesian`."""
+        direction = _unit_direction(azimuth, elevation, convention)
         return VectorWithInfiniteMagnitude(direction)

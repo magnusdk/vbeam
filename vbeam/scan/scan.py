@@ -3,8 +3,7 @@ from abc import abstractmethod
 
 from spekk import ops, Module, field
 from vbeam.core.scan import TScan
-from vbeam.geometry import as_cartesian
-from vbeam.geometry import cartesian_to_polar
+from vbeam.geometry import cartesian_to_polar, polar_to_cartesian
 
 class Scan(Module):
     points: ops.array
@@ -36,13 +35,15 @@ class ScanConvetable(Module):
         pass
     
 class SectorScanGeometry(ScanConvetable):
+    """Sector scan, "el_az" angles: azimuth = asin(x / depth), elevation = -atan2(y, z)."""
+
     azimuths: ops.array
     elevations: ops.array
     depths: ops.array
 
     def __post_init__(self):
         p = ops.stack([self.azimuths, self.elevations, self.depths], axis="az_el_depth")
-        self._cartesian_points = as_cartesian(p)
+        self._cartesian_points = polar_to_cartesian(p)
     
     @property
     def points(self):
@@ -71,11 +72,28 @@ class ScanLineSetup(Module):
         n_tx_azimuth (int): Number of transmitted waves across the azimuth axis.
         n_mla_azimuth (int): Number of beamformed (rx) lines per tx.
         n_mla_azimuth_after_bf (int): Number of beamformed lines per tx after RTB.
+        n_tx_elevation (int): Number of transmit planes across the elevation axis (3-D).
+        n_mla_elevation (int): Number of beamformed (rx) line rows per tx (3-D).
+        n_mla_elevation_after_bf (int): Number of line rows per tx after RTB (3-D).
     """
 
     n_tx_azimuth: int = field(static=True)
     n_mla_azimuth: int = field(static=True)
     n_mla_azimuth_after_bf: int = field(static=True)
+    n_tx_elevation: int = field(default=1, static=True)
+    n_mla_elevation: int = field(default=1, static=True)
+    n_mla_elevation_after_bf: int = field(default=1, static=True)
+
+    @property
+    def full_n_elevations(self) -> int:
+        """Number of elevation rows in the full grid, before removing the rows without full
+        overlap in finalize."""
+        return self.n_elevations + self.n_mla_elevation - self.n_mla_elevation_after_bf
+
+    @property
+    def n_elevations(self) -> int:
+        """The number of elevation rows with full overlap, i.e.: after finalize."""
+        return self.n_tx_elevation * self.n_mla_elevation_after_bf
 
     @property
     def full_n_azimuths(self) -> int:

@@ -6,7 +6,7 @@ from vbeam.core import NDInterpolator, Coordinate
 from vbeam.geometry.coordinate_systems import polar_to_cartesian
 from vbeam.scan import SectorScanGeometry, SectorScanGeometryRTB, ScanConvetable
 from vbeam.interpolation import LinearNDInterpolator, LinearCoordinate, IrregularSampledCoordinate
-from vbeam.geometry import as_cartesian, as_polar, cartesian_to_polar
+from vbeam.geometry import cartesian_to_polar
 
 def scan_convert_impl(
     beamspace_data: ops.array,
@@ -119,7 +119,7 @@ class SectorScanConverter(ScanConverter):
 
         polar_point["az_el_depth", 2] -= self.apex["xyz", 2] / (ops.cos(polar_point["az_el_depth", 0])*ops.cos(-polar_point["az_el_depth", 1]))
 
-        # cartesian_points = as_cartesian(polar_point)
+        # cartesian_points = polar_to_cartesian(polar_point, convention="az_el")
         cartesian_points = polar_to_cartesian(polar_point)
         cartesian_points["xyz", 2] += self.apex["xyz", 2]
 
